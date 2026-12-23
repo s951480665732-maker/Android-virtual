@@ -34,7 +34,14 @@ jobs:
           gradle-version: 8.7
 
       - name: Extract DroidVM project
-        run: unzip -q DroidVM-Android-Project.zip -d build
+        run: |
+          archive="$(find . -maxdepth 1 -type f -iname 'DroidVM-Android-Project*.zip' -print -quit)"
+          if [ -z "$archive" ]; then
+            echo "DroidVM-Android-Project zip not found" >&2
+            exit 1
+          fi
+          rm -rf build
+          unzip -q "$archive" -d build
 
       - name: Build Debug APK
         working-directory: build/DroidVM
