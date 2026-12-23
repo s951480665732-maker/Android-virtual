@@ -1,54 +1,21 @@
-name: Build DroidVM APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+name: APK
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - run: unzip -oq VMBox.zip
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          packages: ''
-
-      - name: Install Android 35 SDK packages
-        run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
+          gradle-version: '8.11.1'
+      - run: python3 scripts/fetch_runtime.py
+      - run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
-          gradle-version: 8.7
-
-      - name: Extract DroidVM project
-        run: |
-          archive="$(find . -maxdepth 1 -type f -iname 'DroidVM-Android-Project*.zip' -print -quit)"
-          if [ -z "$archive" ]; then
-            echo "DroidVM-Android-Project zip not found" >&2
-            exit 1
-          fi
-          rm -rf build
-          unzip -q "$archive" -d build
-
-      - name: Build Debug APK
-        working-directory: build/DroidVM
-        run: gradle assembleDebug --stacktrace
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DroidVM-debug-apk
-          path: build/DroidVM/app/build/outputs/apk/debug/*.apk
+          name: VMBox
+          path: app/build/outputs/apk/debug/app-debug.apk
