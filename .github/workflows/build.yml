@@ -21,17 +21,27 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android 35 SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
 
+      - name: Extract DroidVM project
+        run: unzip -q DroidVM-Android-Project.zip -d build
+
       - name: Build Debug APK
+        working-directory: build/DroidVM
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: DroidVM-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: build/DroidVM/app/build/outputs/apk/debug/*.apk
